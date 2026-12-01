@@ -122,6 +122,7 @@
     painelBusca.hidden = aba !== 'busca'; painelFunil.hidden = aba !== 'funil'; painelDocs.hidden = aba !== 'docs';
     var h1 = document.querySelector('.cab-app h1');
     h1.innerHTML = aba === 'busca' ? 'Empresas com alto consumo e <em>sem solar</em> identificada.' : aba === 'funil' ? 'Do primeiro contato ao <em>contrato.</em>' : 'Propostas e contratos <em>da Facile.</em>';
+    if (aba !== 'busca' && aba !== 'funil' && aba !== 'docs') return;   // outras abas (ex.: usinas) cuidam da própria tela
     desenhar();
   }
   function kpisCrm() {
@@ -138,6 +139,7 @@
   function desenhar() {
     document.getElementById('n-funil').textContent = CRM.filter(function (l) { return ABERTAS.indexOf(l.etapa) >= 0; }).length;
     document.getElementById('n-docs').textContent = PROPS.length + CTS.length;
+    if (['busca', 'funil', 'docs'].indexOf(ABA) < 0) return;
     if (ABA === 'busca') {
       [['k-total', 'leads neste filtro'], ['k-70', 'com score 70 ou mais na lista'], ['k-media', 'score médio da lista'], ['k-base', 'base da Receita']]
         .forEach(function (k) { document.getElementById(k[0]).nextElementSibling.textContent = k[1]; });
@@ -488,7 +490,8 @@
       : '<button class="btn tinta" type="button" data-add-funil="' + l.cnpj + '"><span>Adicionar ao funil</span><span class="seta">＋</span></button>');
   };
 
-  window.FE_CRM = { iniciar: function (email) { window.__feEmail = email || ''; return db.carregar().then(desenhar).catch(function (e) { console.warn('CRM', e); }); }, desenhar: desenhar };
+  window.FE_CRM = { iniciar: function (email) { window.__feEmail = email || ''; return db.carregar().then(desenhar).then(function () { if (window.FE_ASSIN) window.FE_ASSIN.iniciar(); }).catch(function (e) { console.warn('CRM', e); }); },
+    desenhar: desenhar, dados: function () { return { CRM: CRM, PROPS: PROPS, CTS: CTS }; }, abrirLead: abrirLead, nomeLead: nomeLead, eu: eu };
   // se a tela do app já abriu antes deste arquivo carregar (demonstração), inicia agora
   if (!document.getElementById('tela-app').hidden) window.FE_CRM.iniciar(DEMO ? '' : (document.getElementById('quem').textContent || ''));
 })();

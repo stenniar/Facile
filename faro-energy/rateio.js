@@ -11,7 +11,9 @@
       return Number.isFinite(valor) ? valor : fallback;
     }
     if (typeof valor === "string") {
-      const limpo = valor.trim().replace(/\s+/g, "").replace(",", ".");
+      // aceita "1234.5", "1234,5" e "1.234,56" (padrão brasileiro: ponto de milhar e vírgula decimal)
+      let limpo = valor.trim().replace(/\s+/g, "").replace(/^R\$/i, "");
+      if (limpo.includes(",")) limpo = limpo.replace(/\./g, "").replace(",", ".");
       const parsed = Number(limpo);
       return Number.isFinite(parsed) ? parsed : fallback;
     }
@@ -172,90 +174,35 @@
   }
 
   /**
-   * Gera CSV de rateio formatado por distribuidora (Neoenergia PE/RN, Energisa PB ou padrão).
+   * Gera a lista de rateio em CSV (separador ;) num formato GENÉRICO.
+   * ATENÇÃO: cada distribuidora tem o seu formulário oficial para a lista de unidades da geração compartilhada.
+   * Quando os modelos da Neoenergia (PE/RN) e da Energisa (PB) chegarem, crie um layout por distribuidora em LAYOUTS
+   * e deixe o genérico só como conferência interna.
    */
+  const LAYOUTS = {
+    generico: {
+      colunas: ["competencia", "distribuidora", "uc_geradora", "uc_beneficiaria", "razao_social", "cnpj", "percentual_rateio", "consumo_medio_kwh", "kwh_estimado"],
+      linha: (u, a, comp) => [comp, u.distribuidora, u.uc_geradora, a.uc, a.razao_social, a.cnpj, formatarNumeroPtBr(a.percentual_rateio, 4),
+        formatarNumeroPtBr(a.consumo_medio_kwh, 0), formatarNumeroPtBr((u.geracao_esperada_kwh_mes * a.percentual_rateio) / 100, 0)]
+    }
+  };
+
   function gerarCsvRateio(usinaInput = {}, assinantesInput = [], competencia = "", opcoes = {}) {
     const usina = normalizarUsina(usinaInput);
     const ativos = (Array.isArray(assinantesInput) ? assinantesInput : [])
       .map(normalizarAssinante)
       .filter((a) => a.status === "ativo");
-
     const sep = opcoes.separador || ";";
     const comp = String(competencia || "").trim() || new Date().toISOString().slice(0, 7);
-    const distUpper = usina.distribuidora.toUpperCase();
-
-    let cabecalho;
-    let linhas;
-
-    if (distUpper.includes("ENERGISA")) {
-      cabecalho = [
-        "COMPETENCIA",
-        "UNIDADE_GERADORA",
-        "UNIDADE_BENEFICIARIA",
-        "BENEFICIARIO",
-        "CPF_CNPJ",
-        "PERCENTUAL_RATEIO",
-        "CONSUMO_MEDIO_KWH"
-      ].join(sep);
-
-      linhas = ativos.map((a) =>
-        [
-          escaparCsv(comp, sep),
-          escaparCsv(usina.uc_geradora, sep),
-          escaparCsv(a.uc, sep),
-          escaparCsv(a.razao_social, sep),
-          escaparCsv(a.cnpj, sep),
-          escaparCsv(formatarNumeroPtBr(a.percentual_rateio, 2), sep),
-          escaparCsv(formatarNumeroPtBr(a.consumo_medio_kwh, 0), sep)
-        ].join(sep)
-      );
-    } else if (distUpper.includes("NEOENERGIA")) {
-      cabecalho = [
-        "competencia",
-        "distribuidora",
-        "uc_geradora",
-        "uc_beneficiaria",
-        "percentual_rateio",
-        "nome_cliente",
-        "consumo_medio_kwh"
-      ].join(sep);
-
-      linhas = ativos.map((a) =>
-        [
-          escaparCsv(comp, sep),
-          escaparCsv(usina.distribuidora, sep),
-          escaparCsv(usina.uc_geradora, sep),
-          escaparCsv(a.uc, sep),
-          escaparCsv(formatarNumeroPtBr(a.percentual_rateio, 2), sep),
-          escaparCsv(a.razao_social, sep),
-          escaparCsv(formatarNumeroPtBr(a.consumo_medio_kwh, 0), sep)
-        ].join(sep)
-      );
-    } else {
-      cabecalho = [
-        "competencia",
-        "distribuidora",
-        "uc_geradora",
-        "uc_beneficiaria",
-        "razao_social",
-        "percentual_rateio",
-        "consumo_medio_kwh"
-      ].join(sep);
-
-      linhas = ativos.map((a) =>
-        [
-          escaparCsv(comp, sep),
-          escaparCsv(usina.distribuidora, sep),
-          escaparCsv(usina.uc_geradora, sep),
-          escaparCsv(a.uc, sep),
-          escaparCsv(a.razao_social, sep),
-          escaparCsv(formatarNumeroPtBr(a.percentual_rateio, 2), sep),
-          escaparCsv(formatarNumeroPtBr(a.consumo_medio_kwh, 0), sep)
-        ].join(sep)
-      );
-    }
-
-    return [cabecalho, ...linhas].join("\r\n");
+    const layout = LAYOUTS[opcoes.layout] || LAYOUTS.generico;
+    const total = ativos.reduce((s, a) => s + a.percentual_rateio, 0);
+    const linhas = [
+      layout.colunas.join(sep),
+      ...ativos.map((a) => layout.linha(usina, a, comp).map((v) => escaparCsv(v, sep)).join(sep)),
+      ["TOTAL", "", "", "", "", "", formatarNumeroPtBr(total, 4), "", ""].map((v) => escaparCsv(v, sep)).join(sep)
+    ];
+    if (!opcoes.layout || !LAYOUTS[opcoes.layout]) linhas.push(escaparCsv("RASCUNHO - formato genérico; preencher o formulário oficial da distribuidora", sep));
+    return linhas.join("\r\n");
   }
 
   /**
@@ -281,15 +228,15 @@
       kwh_estimado_compensado: Number(((usina.geracao_esperada_kwh_mes * a.percentual_rateio) / 100).toFixed(2))
     }));
 
+    // colunas da tabela fe_rateios (sql/03-usinas-assinantes-rateio.sql)
     return {
       usina_id: usina.id,
       competencia: comp,
-      distribuidora: usina.distribuidora,
       status: status,
       total_percentual: resumo.soma_percentual,
       total_kwh_alocado: resumo.kwh_alocado_por_percentual,
-      itens_json: itens,
-      enviado_em: status === "enviado" ? new Date().toISOString() : null
+      itens: itens,
+      enviado_em: status === "enviado" ? new Date().toISOString().slice(0, 10) : null
     };
   }
 
