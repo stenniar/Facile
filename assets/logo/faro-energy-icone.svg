@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img" aria-label="Faro Energy">
+<rect width="512" height="512" rx="120" fill="#06140F"/>
+<g transform="translate(96 92) scale(5)"><defs><linearGradient id="fe3" gradientUnits="userSpaceOnUse" x1="8" y1="58" x2="46" y2="18"><stop offset="0" stop-color="#1FD27F"/><stop offset="1" stop-color="#C6F36B"/></linearGradient></defs>
+<path d="M44.8 31.2 A20 20 0 1 1 32.8 19.2" fill="none" stroke="url(#fe3)" stroke-width="8" stroke-linecap="round"/>
+<path d="M26 38 L42.5 21.5" fill="none" stroke="#C6F36B" stroke-width="6" stroke-linecap="round" opacity=".9"/>
+<circle cx="26" cy="38" r="5" fill="#F2F7F3"/>
+<circle cx="52" cy="13" r="7.5" fill="#F5B700"/></g>
+</svg>

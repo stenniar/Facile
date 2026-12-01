@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Faro Energy · empresas com alto consumo de energia e sem solar | Facile</title>
+<meta name="description" content="Faro Energy, da Facile Soluções em Energia: encontre empresas com alto potencial de consumo de energia que ainda não têm geração distribuída registrada na ANEEL.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#06140F">
+<link rel="icon" type="image/svg+xml" href="../assets/logo/faro-energy-icone.svg">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@1&display=swap">
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+/* Faro Energy · mesma linguagem do site da Facile: base verde quase preta, vidro, brilhos verde e lima, Sora + serifa itálica, pílulas com seta */
+:root {
+  --base: #06140F; --base-2: #0A1F18; --base-3: #10291F;
+  --verde: #1FD27F; --verde-esc: #0A8A50; --lima: #C6F36B; --sol: #F5B700;
+  --claro: #F4F7F2; --claro-2: #E8EFE7; --branco: #FFFFFF;
+  --tinta: #0A1F17; --suave: rgba(10, 31, 23, .76); --fraco: rgba(10, 31, 23, .58);
+  --ln: rgba(10, 31, 23, .12); --ln-forte: rgba(10, 31, 23, .35);
+  --vidro: rgba(255, 255, 255, .06); --vidro-borda: rgba(255, 255, 255, .13);
+  --e-txt: #EEF5EF; --e-suave: rgba(238, 245, 239, .78); --e-fraco: rgba(238, 245, 239, .6);
+  --alerta: #B4472C;
+  --titulo: 'Sora', 'Segoe UI', Arial, sans-serif; --texto: 'Inter', 'Segoe UI', Arial, sans-serif; --serif: 'Instrument Serif', Georgia, serif;
+}
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--claro); color: var(--tinta); font: 400 16px/1.6 var(--texto); -webkit-font-smoothing: antialiased; }
+h1, h2, h3 { font-family: var(--titulo); font-weight: 600; margin: 0; letter-spacing: -.025em; text-wrap: balance; }
+h1 em, h2 em { font-family: var(--serif); font-style: italic; font-weight: 400; letter-spacing: 0; }
+p { margin: 0; }
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--verde); outline-offset: 3px; }
+.w { max-width: 1240px; margin: 0 auto; padding: 0 max(20px, env(safe-area-inset-left, 0px)); }
+.num { font-variant-numeric: tabular-nums lining-nums; }
+
+/* botões em pílula com seta (como no site) */
+.btn { display: inline-flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; padding: 6px 6px 6px 20px; border-radius: 999px; font: 600 14.5px var(--texto); text-decoration: none; border: 1px solid transparent; cursor: pointer; background: none; transition: transform .2s, box-shadow .2s; }
+.btn .seta { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; transition: transform .25s; flex: none; }
+.btn:hover { transform: translateY(-1px); }
+.btn:hover .seta { transform: rotate(45deg); }
+.btn.verde { background: var(--verde); color: var(--base); box-shadow: 0 10px 30px rgba(31, 210, 127, .25); }
+.btn.verde .seta { background: var(--base); color: var(--verde); }
+.btn.vidro { background: var(--vidro); border-color: var(--vidro-borda); color: var(--e-txt); }
+.btn.vidro .seta { background: rgba(255, 255, 255, .12); }
+.btn.tinta { background: var(--tinta); color: #fff; }
+.btn.tinta .seta { background: var(--verde); color: var(--base); }
+.btn.contorno { border-color: var(--ln-forte); color: var(--tinta); }
+.btn.contorno .seta { background: var(--claro-2); }
+.btn.simples { padding-right: 20px; }
+.btn[disabled] { opacity: .5; cursor: default; transform: none; }
+.lnk { background: none; border: 0; padding: 0; color: var(--verde-esc); font-weight: 600; text-decoration: underline; cursor: pointer; }
+
+/* fundo escuro com brilhos */
+.escuro { position: relative; overflow: hidden; background: var(--base); color: var(--e-txt); }
+.brilho { position: absolute; border-radius: 50%; filter: blur(80px); pointer-events: none; animation: flutua 16s ease-in-out infinite alternate; }
+.b1 { width: 520px; height: 520px; background: #1FD27F; top: -200px; right: -140px; opacity: .3; }
+.b2 { width: 420px; height: 420px; background: #C6F36B; bottom: -260px; left: 12%; opacity: .13; animation-duration: 20s; }
+@keyframes flutua { to { transform: translate3d(40px, 30px, 0) scale(1.08); } }
+@media (prefers-reduced-motion: reduce) { .brilho { animation: none; } }
+.grade-fundo { position: absolute; inset: 0; background-image: linear-gradient(rgba(255,255,255,.035) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.035) 1px, transparent 1px); background-size: 64px 64px; -webkit-mask-image: radial-gradient(ellipse at 60% 30%, #000 30%, transparent 75%); mask-image: radial-gradient(ellipse at 60% 30%, #000 30%, transparent 75%); pointer-events: none; }
+.chip-rot { display: inline-flex; align-items: center; gap: 10px; font: 600 12px var(--texto); letter-spacing: .14em; text-transform: uppercase; color: var(--verde); }
+.chip-rot::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+/* topo de vidro */
+.topo { position: sticky; top: 0; z-index: 30; background: rgba(6, 20, 15, .86); backdrop-filter: blur(16px) saturate(140%); -webkit-backdrop-filter: blur(16px) saturate(140%); border-bottom: 1px solid var(--vidro-borda); color: var(--e-txt); }
+.topo .w { display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 68px; }
+.logo { display: block; width: 196px; line-height: 0; }
+.logo svg { width: 100%; height: auto; }
+.topo nav { display: flex; align-items: center; gap: 10px; font-size: 13.5px; color: var(--e-suave); }
+.topo nav .quem { max-width: 220px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pilula { display: inline-flex; align-items: center; height: 38px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--vidro-borda); background: var(--vidro); color: var(--e-txt); font-weight: 600; font-size: 13.5px; cursor: pointer; text-decoration: none; }
+.selo-demo { background: rgba(245, 183, 0, .16); color: var(--sol); border: 1px solid rgba(245, 183, 0, .4); padding: 4px 10px; border-radius: 999px; font-size: 12px; font-weight: 700; }
+@media (max-width: 640px) { .logo { width: 150px; } .topo nav .quem { display: none; } }
+
+/* entrada */
+.entrada { min-height: 100vh; display: flex; align-items: center; padding: 120px 0 64px; }
+.entrada .w { position: relative; display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: clamp(32px, 5vw, 72px); align-items: center; }
+.entrada h1 { font-size: clamp(36px, 5vw, 66px); line-height: 1.04; margin-top: 18px; }
+.entrada h1 em { color: var(--lima); font-size: 1.1em; }
+.entrada .lead { font-size: clamp(16px, 1.4vw, 19px); color: var(--e-suave); margin-top: 18px; max-width: 34em; }
+.provas { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 30px; }
+.prova { padding: 12px 16px; border-radius: 16px; background: var(--vidro); border: 1px solid var(--vidro-borda); }
+.prova b { display: block; font: 600 20px/1.1 var(--titulo); color: #fff; }
+.prova span { font-size: 12.5px; color: var(--e-fraco); }
+.vidro-card { position: relative; border-radius: 28px; padding: clamp(22px, 2.6vw, 32px); background: linear-gradient(160deg, rgba(255,255,255,.1), rgba(255,255,255,.03)); border: 1px solid var(--vidro-borda); backdrop-filter: blur(18px) saturate(140%); -webkit-backdrop-filter: blur(18px) saturate(140%); box-shadow: 0 30px 80px rgba(0,0,0,.35); }
+.vidro-card h2 { font-size: 22px; }
+.vidro-card .sub { font-size: 14px; color: var(--e-fraco); margin-top: 4px; }
+.e-campo { display: flex; flex-direction: column; gap: 6px; margin-top: 16px; }
+.e-campo label { font-size: 13px; font-weight: 600; color: var(--e-suave); }
+.e-campo input { min-height: 50px; border-radius: 14px; border: 1px solid var(--vidro-borda); background: rgba(0,0,0,.28); color: #fff; padding: 0 16px; font-size: 16px; }
+.e-campo input::placeholder { color: rgba(238, 245, 239, .45); }
+.vidro-card .btn { width: 100%; margin-top: 18px; }
+.msg { margin-top: 12px; font-size: 14px; }
+.msg.erro { color: #FF9C7F; } .msg.ok { color: var(--lima); }
+.vidro-card .mais { margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px 18px; font-size: 13.5px; }
+.vidro-card .mais button, .vidro-card .mais a { background: none; border: 0; padding: 0; color: var(--lima); font-weight: 600; cursor: pointer; text-decoration: underline; }
+@media (max-width: 900px) { .entrada .w { grid-template-columns: 1fr; } }
+
+/* app: cabeçalho escuro com números */
+.cab-app { padding: 40px 0 92px; }
+.cab-app .w { position: relative; }
+.cab-app h1 { font-size: clamp(28px, 3.6vw, 46px); line-height: 1.08; margin-top: 14px; max-width: 22ch; }
+.cab-app h1 em { color: var(--lima); font-size: 1.08em; }
+.kpis { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; margin-top: 26px; }
+.kpi { padding: 16px 18px; border-radius: 18px; background: var(--vidro); border: 1px solid var(--vidro-borda); }
+.kpi b { display: block; font: 600 28px/1.1 var(--titulo); color: #fff; letter-spacing: -.02em; }
+.kpi span { font-size: 12.5px; color: var(--e-fraco); }
+@media (max-width: 820px) { .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+
+/* filtros */
+.painel { margin-top: -64px; position: relative; z-index: 2; }
+.card { background: var(--branco); border: 1px solid var(--ln); border-radius: 24px; padding: clamp(18px, 2.2vw, 26px); }
+.filtros { display: grid; grid-template-columns: 110px minmax(0, 1.2fr) minmax(0, 1.6fr) minmax(0, 1fr) minmax(0, 1.1fr); gap: 14px; align-items: end; }
+.campo { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.campo > label { font: 600 12.5px var(--texto); color: var(--suave); display: flex; justify-content: space-between; gap: 8px; }
+.campo > label output { font: 600 14px var(--titulo); color: var(--tinta); }
+.campo select { width: 100%; min-height: 48px; padding: 8px 12px; border: 1px solid var(--ln-forte); border-radius: 14px; background: #fff; font-size: 15px; }
+.campo input[type=range] { width: 100%; accent-color: var(--verde-esc); height: 34px; }
+.linha-2 { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--ln); }
+.seg { display: inline-grid; grid-auto-flow: column; gap: 4px; padding: 4px; border-radius: 14px; background: var(--claro-2); }
+.seg button { border: 0; border-radius: 10px; background: none; min-height: 38px; padding: 4px 12px; cursor: pointer; font-weight: 600; font-size: 13.5px; color: var(--suave); }
+.seg button[aria-pressed="true"] { background: var(--tinta); color: #fff; }
+.toggle { display: inline-flex; gap: 10px; align-items: center; cursor: pointer; font-size: 14px; color: var(--suave); }
+.toggle input { width: 18px; height: 18px; accent-color: var(--verde-esc); }
+@media (max-width: 1000px) { .filtros { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.pilula, .selo-demo { white-space: nowrap; }
+@media (max-width: 640px) {
+  #lk-site { display: none; }
+  .filtros { grid-template-columns: 1fr; }
+  .filtros .btn { width: 100%; }
+  .seg { display: grid; grid-auto-flow: row; grid-template-columns: 1fr 1fr; width: 100%; }
+  .seg button { font-size: 13px; }
+  .linha-2 { flex-direction: column; align-items: stretch; }
+  .res-cab .btn { width: 100%; }
+}
+
+/* resultados */
+.res-cab { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin: 26px 0 12px; }
+.res-cab h2 { font-size: 20px; }
+.res-cab p { font-size: 14px; color: var(--fraco); }
+.lista { display: grid; gap: 10px; }
+.lead-c { display: grid; grid-template-columns: 64px minmax(0, 1fr) auto; gap: 16px; align-items: center; background: var(--branco); border: 1px solid var(--ln); border-radius: 20px; padding: 14px 18px; cursor: pointer; transition: border-color .2s, box-shadow .2s, transform .2s; text-align: left; width: 100%; }
+.lead-c:hover { border-color: rgba(31, 210, 127, .6); box-shadow: 0 14px 34px rgba(10, 31, 23, .08); transform: translateY(-1px); }
+.score { --p: 50; width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: conic-gradient(var(--cor, var(--verde)) calc(var(--p) * 1%), var(--claro-2) 0); position: relative; }
+.score::before { content: ""; position: absolute; inset: 6px; border-radius: 50%; background: #fff; }
+.score b { position: relative; font: 600 17px var(--titulo); }
+.lead-c h3 { font-size: 16.5px; letter-spacing: -.01em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lead-c .info { font-size: 13.5px; color: var(--fraco); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.chip { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; background: var(--claro-2); color: var(--suave); white-space: nowrap; }
+.chip.alta { background: rgba(31, 210, 127, .16); color: var(--verde-esc); }
+.chip.sol { background: rgba(245, 183, 0, .16); color: #7A5600; }
+.chip.alerta { background: rgba(180, 71, 44, .1); color: var(--alerta); }
+.lead-c .ir { font-weight: 600; font-size: 14px; color: var(--verde-esc); white-space: nowrap; }
+@media (max-width: 640px) { .lead-c { grid-template-columns: 56px minmax(0, 1fr); } .lead-c .ir { display: none; } }
+.vazio { padding: 36px; text-align: center; color: var(--fraco); background: var(--branco); border: 1px dashed var(--ln-forte); border-radius: 20px; }
+.carregando { display: flex; gap: 10px; align-items: center; justify-content: center; padding: 28px; color: var(--fraco); }
+.carregando i { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--ln); border-top-color: var(--verde); animation: gira .8s linear infinite; }
+@keyframes gira { to { transform: rotate(360deg); } }
+.mais-res { text-align: center; margin: 18px 0 8px; }
+.rodape { padding: 36px 0 48px; font-size: 13px; color: var(--fraco); }
+.rodape .w { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 12px; }
+
+/* ficha */
+.fundo { position: fixed; inset: 0; background: rgba(6, 20, 15, .5); z-index: 40; }
+.ficha { position: fixed; top: 0; right: 0; bottom: 0; width: min(620px, 100%); background: var(--claro); z-index: 41; overflow-y: auto; box-shadow: -20px 0 60px rgba(6, 20, 15, .3); }
+.ficha-topo { position: relative; overflow: hidden; background: var(--base); color: var(--e-txt); padding: 24px 24px 26px; }
+.ficha-topo h2 { font-size: 24px; padding-right: 44px; line-height: 1.2; }
+.ficha-topo .sub { color: var(--e-suave); font-size: 14px; margin-top: 6px; }
+.fechar { position: absolute; top: 16px; right: 16px; width: 38px; height: 38px; border-radius: 50%; border: 1px solid var(--vidro-borda); background: var(--vidro); color: #fff; font-size: 20px; cursor: pointer; z-index: 2; }
+.ficha-corpo { padding: 18px 20px 48px; display: grid; gap: 14px; }
+.ficha .card h3 { font-size: 17px; margin-bottom: 10px; }
+.dados { display: grid; gap: 6px; font-size: 14.5px; }
+.dados div { display: flex; justify-content: space-between; gap: 14px; border-bottom: 1px dashed var(--ln); padding-bottom: 6px; }
+.dados div span:first-child { color: var(--fraco); }
+.dados div span:last-child { text-align: right; font-weight: 500; }
+.barra-s { display: grid; grid-template-columns: minmax(0, 1fr) 54px; gap: 10px; align-items: center; font-size: 14px; margin: 7px 0; }
+.barra-s .t { grid-column: 1 / -1; height: 8px; border-radius: 99px; background: var(--claro-2); overflow: hidden; margin-top: -4px; }
+.barra-s .t i { display: block; height: 100%; background: var(--verde-esc); border-radius: 99px; }
+.barra-s b { text-align: right; }
+.acoes { display: flex; flex-wrap: wrap; gap: 8px; }
+.nota { font-size: 13px; color: var(--fraco); line-height: 1.55; }
+.toast { position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%); background: var(--tinta); color: #fff; padding: 11px 20px; border-radius: 999px; font-weight: 600; font-size: 14px; z-index: 60; box-shadow: 0 12px 30px rgba(0,0,0,.25); }
+</style>
+</head>
+<body>
+
+<!-- logo (inline para usar as fontes da página) -->
+<template id="t-logo">
+  <svg viewBox="0 0 392 92" role="img" aria-label="Faro Energy, por Facile Soluções em Energia"><g transform="translate(0 4)"><defs><linearGradient id="feg" gradientUnits="userSpaceOnUse" x1="8" y1="58" x2="46" y2="18"><stop offset="0" stop-color="#1FD27F"/><stop offset="1" stop-color="#C6F36B"/></linearGradient></defs><path d="M44.8 31.2 A20 20 0 1 1 32.8 19.2" fill="none" stroke="url(#feg)" stroke-width="8" stroke-linecap="round"/><path d="M26 38 L42.5 21.5" fill="none" stroke="#C6F36B" stroke-width="6" stroke-linecap="round" opacity=".9"/><circle cx="26" cy="38" r="5" fill="#F2F7F3"/><circle cx="52" cy="13" r="7.5" fill="#F5B700"/></g><text x="80" y="58" font-family="Sora, 'Segoe UI', Arial, sans-serif" font-weight="600" font-size="60" letter-spacing="-2.2" fill="#F2F7F3">faro</text><text x="190" y="58" font-family="'Instrument Serif', Georgia, serif" font-style="italic" font-size="66" fill="#C6F36B">energy</text><text x="82" y="86" font-family="Inter, 'Segoe UI', Arial, sans-serif" font-weight="500" font-size="12" letter-spacing="2.8" fill="#F2F7F3" opacity=".72">POR FACILE SOLUÇÕES EM ENERGIA</text></svg>
+</template>
+
+<header class="topo">
+  <div class="w">
+    <a class="logo" href="./" data-logo aria-label="Faro Energy"></a>
+    <nav>
+      <span class="selo-demo" id="selo-demo" hidden>Demonstração</span>
+      <span class="quem" id="quem"></span>
+      <a class="pilula" href="https://www.energiafacile.com.br/" id="lk-site">Site da Facile</a>
+      <button class="pilula" id="bt-sair" type="button" hidden>Sair</button>
+    </nav>
+  </div>
+</header>
+
+<!-- ================= ENTRADA ================= -->
+<section class="escuro entrada" id="tela-entrada" style="margin-top:-68px" hidden>
+  <div class="brilho b1"></div><div class="brilho b2"></div><div class="grade-fundo"></div>
+  <div class="w">
+    <div>
+      <span class="chip-rot">Faro Energy · Facile Soluções em Energia</span>
+      <h1>Quem gasta muita energia e ainda não tem <em>solar?</em></h1>
+      <p class="lead">O Faro Energy cruza as empresas ativas da Receita Federal com o registro público de geração distribuída da ANEEL e mostra, em ordem, quem tem mais potencial para energia por assinatura e para o Mercado Livre.</p>
+      <div class="provas">
+        <div class="prova"><b class="num">1,4 mi</b><span>empresas ativas analisadas</span></div>
+        <div class="prova"><b class="num">170 mil</b><span>leads sem GD identificada</span></div>
+        <div class="prova"><b>PE · PB · RN</b><span>estados na primeira base</span></div>
+      </div>
+    </div>
+    <form class="vidro-card" id="form-entrar" autocomplete="on">
+      <h2>Entrar no Faro Energy</h2>
+      <p class="sub">Acesso para a equipe e parceiros da Facile.</p>
+      <div class="e-campo"><label for="e-email">E-mail</label><input id="e-email" type="email" autocomplete="username" required placeholder="voce@empresa.com.br"></div>
+      <div class="e-campo"><label for="e-senha">Senha</label><input id="e-senha" type="password" autocomplete="current-password" placeholder="Sua senha"></div>
+      <button class="btn verde" type="submit" id="bt-entrar"><span>Entrar</span><span class="seta">↗</span></button>
+      <p class="msg" id="e-msg" role="status"></p>
+      <div class="mais"><button type="button" id="bt-link">Receber um link de acesso por e-mail</button><a href="?demo=1">Ver a demonstração</a></div>
+    </form>
+  </div>
+</section>
+
+<section class="escuro entrada" id="tela-sem" style="margin-top:-68px" hidden>
+  <div class="brilho b1"></div><div class="grade-fundo"></div>
+  <div class="w"><div><span class="chip-rot">Acesso</span><h1>Seu e-mail ainda não tem <em>acesso.</em></h1>
+    <p class="lead" id="sem-txt">Peça para a Facile liberar o seu e-mail no Faro Energy.</p>
+    <div class="provas"><a class="btn verde" href="https://wa.me/5584974005115?text=Oi!%20Quero%20acesso%20ao%20Faro%20Energy." target="_blank" rel="noopener"><span>Pedir acesso</span><span class="seta">↗</span></a></div></div></div>
+</section>
+
+<!-- ================= APLICATIVO ================= -->
+<main id="tela-app" hidden>
+  <section class="escuro cab-app">
+    <div class="brilho b1"></div><div class="grade-fundo"></div>
+    <div class="w">
+      <span class="chip-rot">Leads de energia</span>
+      <h1>Empresas com alto consumo e <em>sem solar</em> identificada.</h1>
+      <div class="kpis">
+        <div class="kpi"><b class="num" id="k-total">–</b><span>leads neste filtro</span></div>
+        <div class="kpi"><b class="num" id="k-70">–</b><span>com score 70 ou mais na lista</span></div>
+        <div class="kpi"><b class="num" id="k-media">–</b><span>score médio da lista</span></div>
+        <div class="kpi"><b id="k-base">–</b><span>base da Receita</span></div>
+      </div>
+    </div>
+  </section>
+
+  <div class="w painel">
+    <form class="card" id="form-filtros">
+      <div class="filtros">
+        <div class="campo"><label for="f-uf">Estado</label><select id="f-uf"><option value="">Todos</option></select></div>
+        <div class="campo"><label for="f-mun">Município</label><select id="f-mun"><option value="">Todos</option></select></div>
+        <div class="campo"><label for="f-seg">Segmento</label><select id="f-seg"><option value="">Todos os segmentos</option></select></div>
+        <div class="campo"><label for="f-score">Score mínimo <output id="o-score">60</output></label><input id="f-score" type="range" min="0" max="100" step="5" value="60"></div>
+        <div class="campo" style="justify-content:end"><button class="btn tinta" type="submit"><span>Buscar leads</span><span class="seta">↗</span></button></div>
+      </div>
+      <div class="linha-2">
+        <div class="seg" role="group" aria-label="Perfil de consumo" id="f-perfil">
+          <button type="button" data-perfil="" aria-pressed="true">Todos os portes</button>
+          <button type="button" data-perfil="pequeno" aria-pressed="false">Pequeno · Grupo B</button>
+          <button type="button" data-perfil="médio" aria-pressed="false">Médio</button>
+          <button type="button" data-perfil="grande" aria-pressed="false">Grande · Mercado Livre</button>
+        </div>
+        <label class="toggle"><input type="checkbox" id="f-redes" checked> Esconder grandes redes</label>
+      </div>
+    </form>
+
+    <div class="res-cab">
+      <div><h2 id="r-tit">Leads</h2><p id="r-sub">Escolha os filtros e clique em Buscar.</p></div>
+      <button class="btn contorno" type="button" id="bt-csv" disabled><span>Baixar planilha (CSV)</span><span class="seta">↓</span></button>
+    </div>
+    <div class="lista" id="lista"></div>
+    <div class="mais-res" id="mais-res" hidden><button class="btn contorno simples" type="button" id="bt-mais">Carregar mais</button></div>
+  </div>
+</main>
+
+<footer class="rodape" id="rodape" hidden>
+  <div class="w"><span>Faro Energy · Facile Soluções em Energia · Fontes: Receita Federal (CNPJ, dados abertos) e ANEEL (geração distribuída, dados abertos, ODbL).</span>
+  <span>Só dados públicos de empresas. "Sem GD identificada" não garante que a empresa não tenha solar.</span></div>
+</footer>
+
+<div id="camada"></div>
+
+<script>
+'use strict';
+var CFG = window.FE_CONFIG || {};
+var DEMO = /[?&]demo=1/.test(location.search);
+var sb = (!DEMO && CFG.supabaseUrl && CFG.supabaseAnonKey && window.supabase) ? window.supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey) : null;
+var $ = function (s) { return document.querySelector(s); };
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+function fmtCnpj(c) { c = String(c || '').replace(/\D/g, ''); return c.length === 14 ? c.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5') : c; }
+function fmtCnae(c) { c = String(c || '').padStart(7, '0'); return c.slice(0, 4) + '-' + c.slice(4, 5) + '/' + c.slice(5); }
+function num(n) { return Number(n || 0).toLocaleString('pt-BR'); }
+function titulo(s) { return String(s || '').toLowerCase().replace(/(^|\s|-|\/)(\S)/g, function (m, a, b) { return a + b.toUpperCase(); }).replace(/\b(De|Da|Do|Das|Dos|E|Em)\b/g, function (m) { return m.toLowerCase(); }); }
+function toast(t) { var d = document.createElement('div'); d.className = 'toast'; d.textContent = t; document.body.appendChild(d); setTimeout(function () { d.remove(); }, 2600); }
+document.querySelectorAll('[data-logo]').forEach(function (a) { a.innerHTML = $('#t-logo').innerHTML; });
+
+/* Segmentos = cnae_energia.csv (prefixo de CNAE usado no filtro da busca) */
+var SEGMENTOS = [
+  ['1011', 'Frigoríficos (bovinos)'], ['1012', 'Frigoríficos (suínos e aves)'], ['1013', 'Produtos de carne'], ['1020', 'Pescado'],
+  ['1031', 'Conservas de frutas'], ['1033', 'Sucos'], ['1041', 'Óleos vegetais'], ['1051', 'Laticínios'], ['1052', 'Sorvetes'],
+  ['1071', 'Açúcar'], ['1091', 'Panificação industrial'], ['1092', 'Biscoitos'], ['1093', 'Chocolates'], ['1121', 'Águas e refrigerantes'], ['1122', 'Cervejas'],
+  ['13', 'Têxtil'], ['14', 'Confecção'], ['17', 'Papel'], ['20', 'Químicos'], ['21', 'Farmacêuticos'], ['222', 'Plásticos'], ['23', 'Cerâmica, vidro e cimento'],
+  ['24', 'Metalurgia'], ['25', 'Produtos de metal'], ['28', 'Máquinas'], ['31', 'Móveis'], ['0155', 'Avicultura'], ['0154', 'Suinocultura'],
+  ['4711', 'Supermercados e hipermercados'], ['4712', 'Minimercados'], ['4721', 'Padarias'], ['4722', 'Açougues e peixarias'], ['4723', 'Bebidas'],
+  ['4731', 'Postos de combustíveis'], ['4771', 'Farmácias'], ['5211', 'Armazéns'], ['5510', 'Hotéis'], ['5590', 'Pousadas'], ['5611', 'Restaurantes e lanchonetes'],
+  ['5620', 'Alimentação para eventos'], ['6311', 'Data centers'], ['8610', 'Hospitais'], ['8630', 'Clínicas'], ['8640', 'Laboratórios e imagem'],
+  ['85', 'Escolas e faculdades'], ['9311', 'Instalações esportivas'], ['9313', 'Academias'], ['9601', 'Lavanderias']
+];
+$('#f-seg').innerHTML += SEGMENTOS.slice().sort(function (a, b) { return a[1].localeCompare(b[1], 'pt-BR'); })
+  .map(function (s) { return '<option value="' + s[0] + '">' + esc(s[1]) + '</option>'; }).join('');
+
+/* ===================== dados: Supabase ou demonstração ===================== */
+var api = {
+  buscar: function (f, offset) {
+    if (DEMO) return Promise.resolve(demo.buscar(f, offset));
+    return sb.rpc('fe_buscar_leads', { p_uf: f.uf || null, p_municipio: f.mun || null, p_cnae_prefixo: f.seg || null, p_score_min: f.score,
+      p_perfil: f.perfil || null, p_sem_redes: f.semRedes, p_limite: 50, p_offset: offset }).then(function (r) { if (r.error) throw r.error; return r.data || []; });
+  },
+  resumo: function (uf) {
+    if (DEMO) return Promise.resolve(demo.resumo(uf));
+    return sb.rpc('fe_resumo', { p_uf: uf || null }).then(function (r) { if (r.error) throw r.error; return r.data || []; });
+  }
+};
+
+/* demonstração: empresas FICTÍCIAS geradas aqui, nenhuma real */
+var demo = (function () {
+  var cidades = { PE: ['RECIFE', 'JABOATAO DOS GUARARAPES', 'OLINDA', 'CARUARU', 'PETROLINA', 'PAULISTA'], PB: ['JOAO PESSOA', 'CAMPINA GRANDE', 'SANTA RITA', 'PATOS'], RN: ['NATAL', 'MOSSORO', 'PARNAMIRIM', 'CAICO'] };
+  var bairros = ['CENTRO', 'BOA VIAGEM', 'MANAIRA', 'PONTA NEGRA', 'DISTRITO INDUSTRIAL', 'TIROL', 'MALVINAS', 'CANDELARIA'];
+  var modelos = [['4711302', 'Supermercados', 'alta', 'SUPERMERCADO'], ['4721102', 'Padarias e confeitarias (varejo)', 'alta', 'PANIFICADORA'], ['5510801', 'Hotéis', 'alta', 'HOTEL'],
+    ['1011201', 'Frigoríficos (abate de bovinos)', 'alta', 'FRIGORIFICO'], ['2222600', 'Produtos de plástico', 'alta', 'PLASTICOS'], ['8610101', 'Hospitais', 'alta', 'HOSPITAL'],
+    ['9601701', 'Lavanderias', 'alta', 'LAVANDERIA'], ['5611201', 'Restaurantes e lanchonetes', 'media', 'RESTAURANTE'], ['8630503', 'Clínicas e consultórios', 'media', 'CLINICA'],
+    ['9313100', 'Academias', 'media', 'ACADEMIA'], ['1052000', 'Sorvetes e gelados', 'alta', 'SORVETERIA'], ['8513900', 'Educação (escolas e faculdades)', 'media', 'COLEGIO']];
+  var nomes = ['AURORA', 'BOA ESPERANCA', 'SOL NASCENTE', 'MAR AZUL', 'VALE VERDE', 'PRIMAVERA', 'NORDESTE', 'ESTRELA', 'BRISA', 'HORIZONTE', 'PORTO', 'SERTAO'];
+  var x = 7; function r() { x = (x * 9301 + 49297) % 233280; return x / 233280; }
+  var L = [];
+  for (var i = 0; i < 260; i++) {
+    var uf = ['PE', 'PE', 'PE', 'PB', 'RN'][Math.floor(r() * 5)], cs = cidades[uf], m = modelos[Math.floor(r() * modelos.length)];
+    var porte = [1, 1, 3, 3, 5][Math.floor(r() * 5)], sat = ['baixa', 'media', 'alta'][Math.floor(r() * 3)], rede = r() < .06;
+    var cap = porte === 5 ? 2e6 + r() * 8e7 : porte === 3 ? 2e5 + r() * 2e6 : 1e4 + r() * 2e5;
+    var perfil = cap >= 5e7 ? 'grande (provável Grupo A ou mercado livre)' : (porte === 5 || cap >= 1e6) ? 'médio' : 'pequeno (Grupo B provável)';
+    var score = (m[2] === 'alta' ? 40 : 25) + (porte === 5 ? 20 : porte === 3 ? 12 : 6) + Math.min(10, Math.max(0, (Math.log10(cap + 1) - 3) * 3.34)) + (r() < .8 ? 5 : 0) + 15 + (sat === 'baixa' ? 10 : sat === 'media' ? 5 : 0) - (rede ? 15 : 0) - (cap >= 5e7 ? 10 : 0);
+    var nome = m[3] + ' ' + nomes[Math.floor(r() * nomes.length)];
+    L.push({ cnpj: String(10000000000000 + Math.floor(r() * 8.9e13)).slice(0, 14), razao: nome + ' LTDA (EXEMPLO)', fantasia: nome + ' (exemplo)', uf: uf, municipio: cs[Math.floor(r() * cs.length)],
+      bairro: bairros[Math.floor(r() * bairros.length)], cnae: +m[0], segmento: m[1], faixa_cnae: m[2], porte: porte, perfil_consumo: perfil, rede: rede,
+      score: Math.round(Math.max(0, Math.min(100, score))), faixa_saturacao: sat, base: '2026-11' });
+  }
+  L.sort(function (a, b) { return b.score - a.score; });
+  return {
+    buscar: function (f, off) {
+      var l = L.filter(function (o) {
+        return (!f.uf || o.uf === f.uf) && (!f.mun || o.municipio === f.mun) && (!f.seg || String(o.cnae).padStart(7, '0').indexOf(f.seg) === 0) && o.score >= f.score &&
+          (!f.perfil || o.perfil_consumo.indexOf(f.perfil) === 0) && (!f.semRedes || !o.rede);
+      });
+      return l.slice(off, off + 50).map(function (o) { return Object.assign({ total: l.length }, o); });
+    },
+    resumo: function (uf) {
+      var g = {}; L.filter(function (o) { return !uf || o.uf === uf; }).forEach(function (o) {
+        var k = o.uf + '|' + o.municipio + '|' + o.segmento; g[k] = g[k] || { uf: o.uf, municipio: o.municipio, segmento: o.segmento, leads: 0, s: 0 }; g[k].leads++; g[k].s += o.score; });
+      return Object.keys(g).map(function (k) { var v = g[k]; return { uf: v.uf, municipio: v.municipio, segmento: v.segmento, leads: v.leads, score_medio: v.s / v.leads }; });
+    }
+  };
+})();
+
+/* ===================== estado e telas ===================== */
+var LEADS = [], TOTAL = 0, FILTRO = null, CARREGANDO = false, RESUMO_UF = {};
+function mostrar(tela) {
+  ['#tela-entrada', '#tela-sem', '#tela-app'].forEach(function (t) { $(t).hidden = t !== tela; });
+  $('#rodape').hidden = tela !== '#tela-app';
+  $('#bt-sair').hidden = tela === '#tela-entrada';
+  $('#selo-demo').hidden = !DEMO;
+}
+function lerFiltros() {
+  var p = document.querySelector('[data-perfil][aria-pressed="true"]');
+  return { uf: $('#f-uf').value, mun: $('#f-mun').value, seg: $('#f-seg').value, score: +$('#f-score').value, perfil: p ? p.dataset.perfil : '', semRedes: $('#f-redes').checked };
+}
+function carregarResumo() {
+  return api.resumo('').then(function (lin) {
+    RESUMO_UF = {};
+    lin.forEach(function (l) { var u = RESUMO_UF[l.uf] = RESUMO_UF[l.uf] || { total: 0, mun: {} }; u.total += +l.leads; u.mun[l.municipio] = (u.mun[l.municipio] || 0) + (+l.leads); });
+    $('#f-uf').innerHTML = '<option value="">Todos</option>' + Object.keys(RESUMO_UF).sort().map(function (u) { return '<option value="' + esc(u) + '">' + esc(u) + ' · ' + num(RESUMO_UF[u].total) + '</option>'; }).join('');
+    if (RESUMO_UF.PE) $('#f-uf').value = 'PE';
+    preencherMunicipios();
+  });
+}
+function preencherMunicipios() {
+  var u = RESUMO_UF[$('#f-uf').value], ms = u ? Object.keys(u.mun).sort(function (a, b) { return u.mun[b] - u.mun[a]; }) : [];
+  $('#f-mun').innerHTML = '<option value="">Todos</option>' + ms.map(function (m) { return '<option value="' + esc(m) + '">' + esc(titulo(m)) + ' · ' + num(u.mun[m]) + '</option>'; }).join('');
+  $('#f-mun').disabled = !u;
+}
+function buscar(mais) {
+  if (CARREGANDO) return;
+  CARREGANDO = true;
+  if (!mais) { FILTRO = lerFiltros(); LEADS = []; TOTAL = 0; $('#lista').innerHTML = '<div class="carregando"><i></i>Buscando leads...</div>'; }
+  $('#bt-mais').disabled = true;
+  api.buscar(FILTRO, LEADS.length).then(function (l) {
+    LEADS = LEADS.concat(l); TOTAL = l.length ? +l[0].total : (mais ? TOTAL : 0); desenhar();
+  }).catch(function (e) {
+    $('#lista').innerHTML = '<div class="vazio">' + esc(/sem acesso/i.test(e.message || '') ? 'Seu e-mail não tem acesso ao Faro Energy.' : 'Não consegui buscar agora: ' + (e.message || e)) + '</div>';
+  }).then(function () { CARREGANDO = false; $('#bt-mais').disabled = false; });
+}
+function corScore(s) { return s >= 80 ? 'var(--verde-esc)' : s >= 65 ? 'var(--verde)' : s >= 50 ? 'var(--sol)' : '#B9C4BC'; }
+function perfilCurto(p) { return /^grande/.test(p || '') ? 'Grande · Mercado Livre' : /^m/.test(p || '') ? 'Médio porte' : 'Pequeno · Grupo B'; }
+function desenhar() {
+  var f = FILTRO, onde = [f.mun ? titulo(f.mun) : '', f.uf || 'todos os estados'].filter(Boolean).join(' · ');
+  $('#r-tit').textContent = num(TOTAL) + ' leads';
+  $('#r-sub').textContent = 'Em ' + onde + (f.seg ? ' · ' + (SEGMENTOS.find(function (s) { return s[0] === f.seg; }) || [0, ''])[1] : '') + ' · score ' + f.score + ' ou mais. Ordenados pelo score.';
+  $('#k-total').textContent = num(TOTAL);
+  $('#k-70').textContent = num(LEADS.filter(function (l) { return l.score >= 70; }).length);
+  $('#k-media').textContent = LEADS.length ? Math.round(LEADS.reduce(function (s, l) { return s + l.score; }, 0) / LEADS.length) : '–';
+  $('#k-base').textContent = LEADS[0] ? LEADS[0].base : '–';
+  $('#bt-csv').disabled = !LEADS.length;
+  $('#mais-res').hidden = LEADS.length >= TOTAL;
+  if (!LEADS.length) { $('#lista').innerHTML = '<div class="vazio">Nenhum lead com esses filtros. Experimente baixar o score mínimo ou escolher outro segmento.</div>'; return; }
+  $('#lista').innerHTML = LEADS.map(function (l, i) {
+    return '<button class="lead-c" type="button" data-i="' + i + '">' +
+      '<span class="score" style="--p:' + l.score + ';--cor:' + corScore(l.score) + '"><b class="num">' + l.score + '</b></span>' +
+      '<span style="min-width:0"><h3>' + esc(titulo(l.fantasia || l.razao)) + '</h3>' +
+      '<span class="info" style="display:block">' + esc([l.fantasia ? titulo(l.razao) : '', titulo(l.bairro), titulo(l.municipio) + ' · ' + l.uf].filter(Boolean).join(' · ')) + '</span>' +
+      '<span class="chips"><span class="chip ' + (l.faixa_cnae === 'alta' ? 'alta' : '') + '">' + esc(l.segmento) + '</span>' +
+      '<span class="chip ' + (/^grande/.test(l.perfil_consumo || '') ? 'sol' : '') + '">' + perfilCurto(l.perfil_consumo) + '</span>' +
+      '<span class="chip">Saturação ' + esc(l.faixa_saturacao || '–') + '</span>' + (l.rede ? '<span class="chip alerta">Rede</span>' : '') + '</span></span>' +
+      '<span class="ir">Ver ficha →</span></button>';
+  }).join('');
+}
+
+/* ficha do lead */
+function ficha(l) {
+  var pCnae = l.faixa_cnae === 'alta' ? 40 : 25, pPorte = l.porte === 5 ? 20 : l.porte === 3 ? 12 : l.porte === 1 ? 6 : 0;
+  var pSat = l.faixa_saturacao === 'baixa' ? 10 : l.faixa_saturacao === 'media' ? 5 : 0, pRede = l.rede ? -15 : 0, pGrande = /^grande/.test(l.perfil_consumo || '') ? -10 : 0;
+  var pResto = Math.max(0, l.score - pCnae - pPorte - 15 - pSat - pRede - pGrande);
+  var barra = function (rot, p, max) { return '<div class="barra-s"><span>' + rot + '</span><b class="num">' + (p > 0 ? '+' : '') + p + '</b><span class="t"><i style="width:' + Math.max(0, Math.round(p / max * 100)) + '%"></i></span></div>'; };
+  var grande = /^grande/.test(l.perfil_consumo || '');
+  var q = encodeURIComponent((l.fantasia || l.razao) + ' ' + titulo(l.municipio) + ' ' + l.uf);
+  $('#camada').innerHTML = '<div class="fundo" data-fechar></div><aside class="ficha" role="dialog" aria-label="Ficha do lead">' +
+    '<div class="ficha-topo"><div class="brilho b1" style="width:300px;height:300px;top:-140px;right:-100px"></div><button class="fechar" data-fechar aria-label="Fechar">×</button>' +
+      '<span class="chip-rot">Score ' + l.score + ' de 100</span><h2 style="margin-top:10px">' + esc(titulo(l.fantasia || l.razao)) + '</h2>' +
+      '<p class="sub">' + esc(titulo(l.razao)) + ' · CNPJ ' + esc(fmtCnpj(l.cnpj)) + '</p></div>' +
+    '<div class="ficha-corpo">' +
+      '<div class="card"><h3>Empresa</h3><div class="dados">' +
+        '<div><span>Local</span><span>' + esc([titulo(l.bairro), titulo(l.municipio) + ' · ' + l.uf].filter(Boolean).join(', ')) + '</span></div>' +
+        '<div><span>Atividade (CNAE)</span><span>' + esc(fmtCnae(l.cnae)) + '</span></div>' +
+        '<div><span>Segmento</span><span>' + esc(l.segmento) + ' · consumo ' + (l.faixa_cnae === 'alta' ? 'alto' : 'médio') + '</span></div>' +
+        '<div><span>Porte</span><span>' + ({ 1: 'Microempresa', 3: 'Pequeno porte', 5: 'Demais (médio ou grande)' }[l.porte] || 'Não informado') + '</span></div>' +
+        '<div><span>Perfil de consumo</span><span>' + esc(l.perfil_consumo || '–') + '</span></div>' +
+        '<div><span>GD na ANEEL</span><span>Nenhuma identificada</span></div>' +
+        '<div><span>Saturação de GD no município</span><span>' + esc(l.faixa_saturacao || '–') + '</span></div>' +
+        (l.rede ? '<div><span>Rede</span><span>Mais de 20 estabelecimentos</span></div>' : '') +
+      '</div></div>' +
+      '<div class="card"><h3>Por que este score</h3>' +
+        barra('Atividade que consome muita energia', pCnae, 40) + barra('Porte da empresa', pPorte, 20) + barra('Sem geração distribuída identificada', 15, 15) +
+        barra('Município com pouca GD de empresas', pSat, 10) + barra('Capital social e tempo de empresa', pResto, 15) +
+        (pRede ? barra('Rede com compra centralizada', pRede, 15) : '') + (pGrande ? barra('Grande empresa (provável Grupo A)', pGrande, 10) : '') +
+        '<p class="nota" style="margin-top:10px">Estimativa a partir de dados públicos (CNAE, porte, capital, local). Não é o consumo medido da empresa.</p></div>' +
+      '<div class="card"><h3>Próximo passo</h3><p class="nota" style="margin-bottom:12px">' + (grande
+        ? 'Perfil de grande consumidor: a oferta mais provável é o <b>Mercado Livre de Energia</b>. Confirme na conta se é Grupo A (demanda contratada, horário de ponta).'
+        : 'Perfil de baixa tensão provável (B3): ofereça a <b>energia solar por assinatura</b> da Facile, sem obra e sem investimento. Peça a última conta de luz para a proposta.') + '</p>' +
+        '<div class="acoes"><a class="btn verde" href="https://www.google.com/maps/search/?api=1&query=' + q + '" target="_blank" rel="noopener"><span>Achar no Google Maps</span><span class="seta">↗</span></a>' +
+        '<a class="btn contorno" href="https://www.energiafacile.com.br/#simulador" target="_blank" rel="noopener"><span>Simular economia</span><span class="seta">↗</span></a>' +
+        '<button class="btn contorno simples" type="button" data-copiar="' + esc(l.cnpj) + '">Copiar CNPJ</button></div>' +
+        '<p class="nota" style="margin-top:12px">Contato comercial com empresas, com apresentação clara e respeito a quem pedir para não ser contatado (LGPD).</p></div>' +
+    '</div></aside>';
+}
+
+function csv() {
+  var q = function (v) { v = v == null ? '' : String(v); return /[";\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; };
+  var cab = ['CNPJ', 'Razão social', 'Nome fantasia', 'UF', 'Município', 'Bairro', 'CNAE', 'Segmento', 'Faixa de consumo', 'Porte', 'Perfil de consumo', 'Rede', 'Score', 'Saturação GD no município', 'Base Receita'];
+  var linhas = LEADS.map(function (l) { return [fmtCnpj(l.cnpj), l.razao, l.fantasia, l.uf, l.municipio, l.bairro, fmtCnae(l.cnae), l.segmento, l.faixa_cnae, l.porte, l.perfil_consumo, l.rede ? 'sim' : 'não', l.score, l.faixa_saturacao, l.base].map(q).join(';'); });
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['﻿' + cab.join(';') + '\n' + linhas.join('\n')], { type: 'text/csv;charset=utf-8' }));
+  a.download = 'faro-energy-leads.csv'; document.body.appendChild(a); a.click(); setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+/* ===================== eventos ===================== */
+$('#f-score').addEventListener('input', function () { $('#o-score').textContent = this.value; });
+$('#f-uf').addEventListener('change', function () { preencherMunicipios(); });
+$('#form-filtros').addEventListener('submit', function (ev) { ev.preventDefault(); buscar(false); });
+$('#bt-mais').addEventListener('click', function () { buscar(true); });
+$('#bt-csv').addEventListener('click', csv);
+document.addEventListener('click', function (ev) {
+  var t = ev.target, el;
+  if ((el = t.closest('[data-perfil]'))) { document.querySelectorAll('[data-perfil]').forEach(function (b) { b.setAttribute('aria-pressed', b === el ? 'true' : 'false'); }); return; }
+  if ((el = t.closest('.lead-c'))) { ficha(LEADS[+el.dataset.i]); return; }
+  if (t.closest('[data-fechar]')) { $('#camada').innerHTML = ''; return; }
+  if ((el = t.closest('[data-copiar]'))) { (navigator.clipboard ? navigator.clipboard.writeText(el.dataset.copiar) : Promise.reject()).then(function () { toast('CNPJ copiado'); }, function () { prompt('CNPJ:', el.dataset.copiar); }); return; }
+});
+document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') $('#camada').innerHTML = ''; });
+
+/* entrada */
+$('#form-entrar').addEventListener('submit', function (ev) {
+  ev.preventDefault();
+  if (!sb) { $('#e-msg').className = 'msg erro'; $('#e-msg').textContent = 'O Faro Energy ainda está sendo configurado. Veja a demonstração.'; return; }
+  var email = $('#e-email').value.trim().toLowerCase(), senha = $('#e-senha').value;
+  if (!senha) { $('#e-msg').className = 'msg erro'; $('#e-msg').textContent = 'Digite a senha ou peça um link de acesso por e-mail.'; return; }
+  $('#bt-entrar').disabled = true; $('#e-msg').className = 'msg'; $('#e-msg').textContent = 'Entrando...';
+  sb.auth.signInWithPassword({ email: email, password: senha }).then(function (r) {
+    if (r.error) throw r.error; return iniciar();
+  }).catch(function (e) { $('#e-msg').className = 'msg erro'; $('#e-msg').textContent = /invalid/i.test(e.message || '') ? 'E-mail ou senha incorretos.' : (e.message || 'Não consegui entrar.'); })
+    .then(function () { $('#bt-entrar').disabled = false; });
+});
+$('#bt-link').addEventListener('click', function () {
+  if (!sb) { $('#e-msg').className = 'msg erro'; $('#e-msg').textContent = 'O Faro Energy ainda está sendo configurado. Veja a demonstração.'; return; }
+  var email = $('#e-email').value.trim().toLowerCase();
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) { $('#e-msg').className = 'msg erro'; $('#e-msg').textContent = 'Digite o seu e-mail primeiro.'; return; }
+  sb.auth.signInWithOtp({ email: email, options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: false } }).then(function (r) {
+    if (r.error) throw r.error; $('#e-msg').className = 'msg ok'; $('#e-msg').textContent = 'Pronto! Abra o seu e-mail e clique no link de acesso.';
+  }).catch(function (e) { $('#e-msg').className = 'msg erro'; $('#e-msg').textContent = e.message || 'Não consegui enviar o link.'; });
+});
+$('#bt-sair').addEventListener('click', function () {
+  if (DEMO || !sb) { location.href = location.pathname; return; }
+  sb.auth.signOut().then(function () { location.href = location.pathname; });
+});
+
+function iniciar() {
+  if (DEMO) { $('#quem').textContent = 'demonstração · dados fictícios'; mostrar('#tela-app'); return carregarResumo().then(function () { buscar(false); }); }
+  if (!sb) { mostrar('#tela-entrada'); return Promise.resolve(); }
+  return sb.auth.getSession().then(function (r) {
+    var s = r.data && r.data.session;
+    if (!s) { mostrar('#tela-entrada'); return; }
+    $('#quem').textContent = s.user.email;
+    return sb.from('fe_acesso').select('email').limit(1).then(function (a) {
+      if (a.error || !a.data || !a.data.length) { $('#sem-txt').textContent = 'Você entrou como ' + s.user.email + ', que ainda não está liberado no Faro Energy. Peça o acesso à Facile.'; mostrar('#tela-sem'); return; }
+      mostrar('#tela-app');
+      return carregarResumo().then(function () { buscar(false); });
+    });
+  });
+}
+if (sb) sb.auth.onAuthStateChange(function (ev) { if (ev === 'SIGNED_IN' && $('#tela-app').hidden) iniciar(); });
+iniciar();
+</script>
+</body>
+</html>
