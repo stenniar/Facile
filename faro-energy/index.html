@@ -11,6 +11,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@400;500;600;700&family=Inter:wght@400;500;600;700&family=Instrument+Serif:ital@1&display=swap">
+<link rel="stylesheet" href="crm.css">
 <script src="config.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
@@ -255,7 +256,7 @@ button, input, select { font: inherit; color: inherit; }
     </div>
   </section>
 
-  <div class="w painel">
+  <div class="w painel" id="aba-busca">
     <form class="card" id="form-filtros">
       <div class="filtros">
         <div class="campo"><label for="f-uf">Estado</label><select id="f-uf"><option value="">Todos</option></select></div>
@@ -411,6 +412,7 @@ function buscar(mais) {
 }
 function corScore(s) { return s >= 80 ? 'var(--verde-esc)' : s >= 65 ? 'var(--verde)' : s >= 50 ? 'var(--sol)' : '#B9C4BC'; }
 function perfilCurto(p) { return /^grande/.test(p || '') ? 'Grande · Mercado Livre' : /^m/.test(p || '') ? 'Médio porte' : 'Pequeno · Grupo B'; }
+window.desenharBusca = function () { desenhar(); };
 function desenhar() {
   var f = FILTRO, onde = [f.mun ? titulo(f.mun) : '', f.uf || 'todos os estados'].filter(Boolean).join(' · ');
   $('#r-tit').textContent = num(TOTAL) + ' leads';
@@ -522,7 +524,7 @@ $('#bt-sair').addEventListener('click', function () {
 });
 
 function iniciar() {
-  if (DEMO) { $('#quem').textContent = 'demonstração · dados fictícios'; mostrar('#tela-app'); return carregarResumo().then(function () { buscar(false); }); }
+  if (DEMO) { $('#quem').textContent = 'demonstração · dados fictícios'; mostrar('#tela-app'); if (window.FE_CRM) FE_CRM.iniciar(''); return carregarResumo().then(function () { buscar(false); }); }
   if (!sb) { mostrar('#tela-entrada'); return Promise.resolve(); }
   return sb.auth.getSession().then(function (r) {
     var s = r.data && r.data.session;
@@ -531,6 +533,7 @@ function iniciar() {
     return sb.from('fe_acesso').select('email').limit(1).then(function (a) {
       if (a.error || !a.data || !a.data.length) { $('#sem-txt').textContent = 'Você entrou como ' + s.user.email + ', que ainda não está liberado no Faro Energy. Peça o acesso à Facile.'; mostrar('#tela-sem'); return; }
       mostrar('#tela-app');
+      if (window.FE_CRM) FE_CRM.iniciar(s.user.email);
       return carregarResumo().then(function () { buscar(false); });
     });
   });
@@ -538,5 +541,7 @@ function iniciar() {
 if (sb) sb.auth.onAuthStateChange(function (ev) { if (ev === 'SIGNED_IN' && $('#tela-app').hidden) iniciar(); });
 iniciar();
 </script>
+<script src="motor-facile.js"></script>
+<script src="crm.js"></script>
 </body>
 </html>
